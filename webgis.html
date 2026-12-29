@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>القايد لاين النهائي — منصة Web GIS متعددة الطبقات وأركان الكلية</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy: #0f2744;
+      --teal: #0d9488;
+      --amber: #d97706;
+      --indigo: #3730a3;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.8;
+      padding-bottom: 64px;
+    }
+    .hero {
+      background: linear-gradient(135deg, #0b1e36, #0d4a5c);
+      color: #fff;
+      padding: 32px 24px 26px;
+      border-bottom: 5px solid var(--teal);
+    }
+    .hero-in { max-width: 980px; margin: 0 auto; }
+    .pill {
+      display: inline-block;
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.28);
+      padding: 3px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .hero h1 { font-size: 1.85rem; font-weight: 900; margin-bottom: 6px; }
+    .hero p { color: #cbd5e1; font-size: 0.98rem; }
+    .wrap { max-width: 980px; margin: 22px auto; padding: 0 18px; display: flex; flex-direction: column; gap: 18px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-right: 5px solid var(--teal);
+      border-radius: 14px;
+      padding: 18px 22px;
+      box-shadow: 0 4px 14px rgba(15,39,68,0.05);
+    }
+    .card.highlight { border-right-color: var(--amber); background: #fffbeb; }
+    .card.assignment { border-right-color: var(--indigo); background: #eef2ff; }
+    .card h2 {
+      color: var(--navy);
+      font-size: 1.15rem;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .badge {
+      background: var(--navy);
+      color: #fff;
+      min-width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.86rem;
+      padding: 0 7px;
+    }
+    ol, ul { padding-right: 22px; display: flex; flex-direction: column; gap: 7px; }
+    li { font-size: 0.94rem; color: #1e293b; }
+    .code {
+      font-family: 'IBM Plex Mono', monospace;
+      background: #e2e8f0;
+      color: #0f172a;
+      padding: 1px 7px;
+      border-radius: 5px;
+      font-size: 0.83rem;
+      direction: ltr;
+      display: inline-block;
+    }
+    pre {
+      background: #0b132b;
+      color: #e2e8f0;
+      padding: 12px 15px;
+      border-radius: 10px;
+      direction: ltr;
+      text-align: left;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.82rem;
+      margin-top: 8px;
+      overflow-x: auto;
+    }
+    .print-btn {
+      background: var(--teal);
+      color: #fff;
+      border: none;
+      padding: 8px 18px;
+      border-radius: 8px;
+      font-family: 'Cairo', sans-serif;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 12px;
+    }
+    .wm {
+      position: fixed;
+      bottom: 0; right: 0; left: 0;
+      background: rgba(15,39,68,0.95);
+      color: #cbd5e1;
+      padding: 7px 22px;
+      font-size: 0.8rem;
+      display: flex;
+      justify-content: space-between;
+      border-top: 2px solid var(--teal);
+    }
+    .wm strong { color: #2dd4bf; }
+    @media print { .print-btn { display: none; } .wm { position: static; margin-top: 16px; background: #f8fafc; color: #334155; } }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-in">
+      <span class="pill">القايد لاين النهائي — الإصدار المعتمد للمحاضرة والتطبيق</span>
+      <h1>بناء خريطة ويب متعددة الطبقات على GitHub Pages مع طبقة أركان الكلية وحساب المسافات</h1>
+      <p>دليل عملي منظم يوضح بنية الملفات المستقلة، وتفعيل النشر الحي، وشرح الإضافة الأخيرة، ومتطلبات التطوير نحو التبولوجيا وشبكة الطرق.</p>
+      <button class="print-btn" onclick="window.print()">طباعة الدليل / حفظ كـ PDF</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="card">
+      <h2><span class="badge">1</span> إعداد المستودع ورفع الملفات المستقلة</h2>
+      <ol>
+        <li>أنشئ مستودعاً عاماً (<span class="code">Public</span>) على GitHub بالفرع الرئيسي <span class="code">main</span>.</li>
+        <li>ضع <span class="code">index.html</span> في الجذر، وضع كل طبقة وملف بيانات مستقلاً داخل مجلد <span class="code">data/</span>.</li>
+        <li>فعّل <strong>GitHub Pages</strong> من <span class="code">Settings → Pages</span> باختيار الفرع <span class="code">main</span> والمجلد <span class="code">/ (root)</span> ثم اضغط <strong>Save</strong>.</li>
+        <li>افتح الرابط الحي وراقب سجل الاتصال (<span class="code">Live Status</span>) للتأكد من استجابة <span class="code">200 OK</span> لجميع الملفات.</li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2><span class="badge">2</span> التحكم المستقل بالطبقات والبيانات الوصفية والمكانية</h2>
+      <ul>
+        <li><strong>إدارة الطبقات:</strong> كل طبقة لها مفتاح تشغيل/إلغاء وشريط شفافية مستقل دون التأثير على بقية الطبقات.</li>
+        <li><strong>بيانات <span class="code">CSV</span> المكانية (<span class="code">incidents_spatial.csv</span>):</strong> تُقرأ عبر <span class="code">PapaParse</span> وتُرسم كمعالم نقطية حسب إحداثيات <span class="code">lat</span> و<span class="code">lon</span>.</li>
+        <li><strong>بيانات <span class="code">CSV</span> الوصفية (<span class="code">centers_metadata.csv</span>):</strong> تُربط بطبقة <span class="code">centers.geojson</span> عبر المعرّف المشترك <span class="code">id</span> لإظهار البيانات التشغيلية داخل النافذة المنبثقة.</li>
+        <li><strong>التحديث الحي:</strong> عدّل أي ملف في <span class="code">data/</span> ثم اضغط زر <strong>«↻ تحديث البيانات من GitHub»</strong> لتحديث الخريطة فوراً.</li>
+      </ul>
+    </section>
+
+    <section class="card highlight">
+      <h2><span class="badge">3</span> شرح الإضافة الأخيرة: طبقة أركان ونطاق الكلية وحساب المسافات</h2>
+      <p style="margin-bottom:8px;">تمت إضافة طبقة مستقلة جديدة تمثل <strong>نطاق الكلية وأركانها الأربعة</strong> مع أداة تفاعلية لحساب المسافة من أي نقطة مرجعية (مركز أو بلاغ) إلى أي ركن من أركان الكلية:</p>
+      <ol>
+        <li><strong>ملفا البيانات الجديدان داخل <span class="code">data/</span>:</strong>
+          <ul>
+            <li><span class="code">college_corners.geojson</span>: يحتوي على مضلع نطاق الكلية المرتب حول المركز الهندسي من الإحداثيات الأربع، إضافة إلى نقاط الأركان الأربع على الخريطة.</li>
+            <li><span class="code">college_corners.csv</span>: جدول منسق لأركان الكلية (<span class="code">corner_id, name, lat, lon, role</span>) لتوثيق الإحداثيات المرجعية.</li>
+          </ul>
+        </li>
+        <li><strong>آلية حساب المسافة ورسم خط الوصول:</strong> يختار المستخدم نقطة البداية (من المراكز أو البلاغات) وركن الكلية المستهدف، ثم تحسب الدالة <span class="code">haversineMeters()</span> المسافة السطحية بين الإحداثيين بالمتر والكيلومتر وترسم خطاً متقطعاً (<span class="code">Polyline</span>) يربط النقطتين مع نافذة توضيحية وتقريب تلقائي للإطار.</li>
+      </ol>
+      <pre>college_corners.geojson + college_corners.csv  ──▶  طبقة "أركان ونطاق الكلية" + قائمة الأركان
+origin (مركز/بلاغ) + corner (ركن الكلية)       ──▶  حساب المسافة (م / كم) + رسم خط الوصول</pre>
+    </section>
+
+    <section class="card assignment">
+      <h2><span class="badge">Q</span> سؤال ختامي والواجب رقم (2): من المسافة الأفقية المباشرة إلى التبولوجيا مع طبقة الطرق</h2>
+      <p style="margin-bottom:10px;"><strong>السؤال:</strong> المسافة الحالية تُحسب أفقياً مباشرة (خط مستقيم/سطحي بين نقطتين بغض النظر عن مسارات الحركة الفعلية). <strong>ما الواجب علينا لكي نجعل فيها تبولوجيا (Topology) إذا أضفنا طبقة الطرق (<span class="code">Roads Layer</span>) وهو الواجب رقم 2؟</strong></p>
+      <ol>
+        <li><strong>إضافة طبقة الطرق (<span class="code">roads.geojson</span>):</strong> توفير شبكة الطرق كخطوط متصلة (<span class="code">LineString / MultiLineString</span>) تحمل سمات تشغيلية مثل اسم الطريق، الاتجاه (ذهاب فقط / اتجاهين)، السرعة أو زمن العبور، والقيود المرورية.</li>
+        <li><strong>بناء التبولوجيا والتمثيل الشبكي (<span class="code">Topology &amp; Graph</span>):</strong> تحويل خطوط الطرق إلى <strong>عُقد (<span class="code">Nodes</span> — تقاطعات ونهايات)</strong> و<strong>وصلات/حواف (<span class="code">Edges / Links</span> — مقاطع الطريق)</strong> مع التحقق من الترابط الهندسي والتبولوجي (عدم وجود فجوات غير مقصودة أو قطع غير متصلة عند التقاطعات، وتحديد الجسور/الأنفاق إن وُجدت).</li>
+        <li><strong>ربط النقاط بالشبكة (<span class="code">Snap to Network</span>):</strong> إسقاط أو ربط كل نقطة مرجعية (مركز أو بلاغ) وركن الكلية بأقرب نقطة/عقدة على شبكة الطرق بدلاً من قياس خط هوائي مباشر في الهواء.</li>
+        <li><strong>حساب أقصر مسار شبكي (<span class="code">Shortest Path / Routing</span>):</strong> استبدال حساب المسافة المباشرة بخوارزمية مسار شبكي (مثل <span class="code">Dijkstra</span> أو <span class="code">A*</span> عبر مكتبة مثل <span class="code">Turf.js</span> أو خدمة/محرك توجيه) لحساب المسار الفعلي على الطرق، وعرض خط المسار المتعرج على الشوارع مع المسافة الفعلية والزمن التقديري للوصول.</li>
+      </ol>
+    </section>
+  </main>
+
+  <footer class="wm">
+    <span>مقرر: <strong>خدمات الويب لنظم المعلومات الجغرافية</strong></span>
+    <span><strong>العقيد. مهندس / د. سالم بن خفير القرني</strong></span>
+  </footer>
+</body>
+</html>

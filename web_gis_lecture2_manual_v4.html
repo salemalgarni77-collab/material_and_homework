@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>المحاضرة الثانية (النسخة المحدّثة v4) — من الصفر إلى GitHub Pages وfetch()</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --bg-canvas:#060b14; --surface:#0f172a; --surface-elev:#162033; --surface-soft:rgba(255,255,255,0.04);
+      --border:rgba(148,163,184,0.2); --text-main:#f1f5f9; --text-muted:#94a3b8;
+      --accent:#00d4aa; --accent-2:#38bdf8; --accent-glow:rgba(0,212,170,0.22); --accent-ink:#041310;
+      --code-bg:#070d19; --warn:#f59e0b; --danger:#f43f5e; --ok:#10b981;
+      --grid-line:rgba(148,163,184,0.06); --rail-w:255px; --dock-h:58px; --radius:14px;
+    }
+    [data-theme="royal"] {
+      --bg-canvas:#070f1e; --surface:#112240; --surface-elev:#1a2f55; --border:rgba(212,175,55,0.26);
+      --text-main:#f8fafc; --text-muted:#cbd5e1; --accent:#d4af37; --accent-2:#60a5fa;
+      --accent-glow:rgba(212,175,55,0.22); --accent-ink:#0b1320; --code-bg:#081226;
+    }
+    [data-theme="daylight"] {
+      --bg-canvas:#e9eef4; --surface:#ffffff; --surface-elev:#eef3f9; --surface-soft:rgba(15,23,42,0.03);
+      --border:rgba(15,23,42,0.12); --text-main:#0f172a; --text-muted:#475569; --accent:#0d9488;
+      --accent-2:#0284c7; --accent-glow:rgba(13,148,136,0.16); --accent-ink:#ffffff; --code-bg:#0f172a;
+    }
+    [data-theme="coral"] {
+      --bg-canvas:#0d1619; --surface:#182b33; --surface-elev:#203842; --border:rgba(251,113,133,0.24);
+      --text-main:#f1f5f9; --text-muted:#b0c4cc; --accent:#fb7185; --accent-2:#2dd4bf;
+      --accent-glow:rgba(251,113,133,0.22); --accent-ink:#1a060a; --code-bg:#0a1418;
+    }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    html, body { height:100%; width:100%; overflow:hidden; font-family:'Cairo','Segoe UI',Tahoma,sans-serif; background:var(--bg-canvas); color:var(--text-main); }
+    body::before {
+      content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+      background-image:linear-gradient(var(--grid-line) 1px,transparent 1px),linear-gradient(90deg,var(--grid-line) 1px,transparent 1px);
+      background-size:36px 36px;
+    }
+    .app-shell { position:relative; z-index:1; display:grid; grid-template-columns:var(--rail-w) 1fr; height:calc(100vh - var(--dock-h)); width:100vw; }
+    .side-rail { background:var(--surface); border-left:1px solid var(--border); display:flex; flex-direction:column; padding:14px 10px; gap:6px; overflow-y:auto; }
+    .rail-brand { padding:10px 12px; border-radius:12px; background:var(--surface-soft); border:1px solid var(--border); margin-bottom:4px; }
+    .rail-brand .tag { display:inline-block; font-size:0.68rem; font-weight:800; color:var(--accent-ink); background:var(--accent); padding:2px 8px; border-radius:999px; margin-bottom:4px; }
+    .rail-brand h3 { font-size:0.88rem; font-weight:800; line-height:1.35; }
+    .rail-group-title { font-size:0.69rem; font-weight:800; color:var(--accent); padding:6px 8px 2px; }
+    .rail-item { display:flex; align-items:center; gap:7px; width:100%; text-align:right; background:transparent; border:1px solid transparent; color:var(--text-muted); padding:6px 8px; border-radius:9px; cursor:pointer; font-family:'Cairo',sans-serif; font-size:0.74rem; font-weight:600; }
+    .rail-item:hover { background:var(--surface-soft); color:var(--text-main); }
+    .rail-item.active { background:var(--accent-glow); border-color:var(--accent); color:var(--text-main); font-weight:800; }
+    .rail-num { min-width:21px; height:21px; border-radius:6px; display:inline-flex; align-items:center; justify-content:center; font-size:0.68rem; font-family:'IBM Plex Mono',monospace; font-weight:700; background:var(--surface-elev); color:var(--text-muted); }
+    .rail-item.active .rail-num { background:var(--accent); color:var(--accent-ink); }
+
+    .stage-wrap { padding:14px 18px; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+    .slide { display:none; width:100%; max-width:1130px; height:100%; max-height:770px; background:var(--surface); border:1px solid var(--border); border-radius:18px; box-shadow:0 24px 60px rgba(0,0,0,0.34); flex-direction:column; overflow:hidden; position:relative; }
+    .slide.active { display:flex; }
+    .slide::after {
+      content:"خدمات الويب لنظم المعلومات الجغرافية — العقيد. مهندس / د. سالم بن خفير القرني";
+      position:absolute; bottom:8px; left:22px; font-size:0.69rem; font-weight:700; color:var(--text-muted); opacity:0.45; pointer-events:none; z-index:5;
+    }
+    .slide.no-wm::after { display:none; }
+
+    .s-head { padding:14px 24px 10px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; gap:10px; background:linear-gradient(90deg,transparent,var(--surface-soft)); }
+    .s-kicker { font-size:0.71rem; font-weight:800; color:var(--accent); }
+    .s-head h2 { font-size:1.24rem; font-weight:900; color:var(--text-main); }
+    .hour-pill { padding:4px 11px; border-radius:999px; background:var(--surface-elev); border:1px solid var(--border); font-size:0.72rem; font-weight:700; color:var(--accent-2); white-space:nowrap; }
+    .s-body { flex:1; padding:15px 24px 28px; overflow-y:auto; display:flex; flex-direction:column; gap:11px; }
+
+    .hero-slide { background:radial-gradient(circle at 18% 22%,var(--accent-glow),transparent 46%),radial-gradient(circle at 86% 78%,rgba(56,189,248,0.14),transparent 42%),var(--surface); padding:34px 40px; justify-content:space-between; }
+    .hero-title { font-size:2.2rem; font-weight:900; line-height:1.25; margin-bottom:10px; }
+    .hero-title span { color:var(--accent); }
+    .hero-sub { font-size:1rem; color:var(--text-muted); line-height:1.68; max-width:760px; }
+    .hero-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:20px; }
+    .stat-chip { background:var(--surface-elev); border:1px solid var(--border); border-radius:12px; padding:11px 13px; }
+    .stat-chip b { display:block; font-size:1rem; color:var(--accent); font-weight:900; }
+    .stat-chip small { font-size:0.73rem; color:var(--text-muted); }
+
+    .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:13px; }
+    .grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+    .grid-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+    .grid-code { display:grid; grid-template-columns:1.25fr 0.85fr; gap:13px; flex:1; min-height:0; }
+
+    .b-card { background:var(--surface-elev); border:1px solid var(--border); border-radius:13px; padding:13px 15px; display:flex; flex-direction:column; gap:6px; }
+    .b-card.accent-top { border-top:3px solid var(--accent); }
+    .b-card.accent2-top { border-top:3px solid var(--accent-2); }
+    .b-card.warn-top { border-top:3px solid var(--warn); }
+    .b-card.danger-top { border-top:3px solid var(--danger); }
+    .b-card.ok-top { border-top:3px solid var(--ok); }
+    .b-card h3 { font-size:0.94rem; font-weight:800; color:var(--text-main); }
+    .b-card p, .b-card li { font-size:0.83rem; color:var(--text-muted); line-height:1.58; }
+    .b-card ul, .b-card ol { padding-right:18px; display:flex; flex-direction:column; gap:3px; }
+
+    .strip-note { background:var(--accent-glow); border-right:4px solid var(--accent); padding:9px 13px; border-radius:10px; font-size:0.83rem; color:var(--text-main); line-height:1.55; }
+    .strip-warn { background:rgba(245,158,11,0.12); border-right:4px solid var(--warn); padding:9px 13px; border-radius:10px; font-size:0.83rem; color:var(--text-main); line-height:1.55; }
+
+    .step-line { display:flex; gap:9px; align-items:flex-start; padding:8px 11px; border-radius:10px; background:var(--surface-soft); border:1px solid var(--border); font-size:0.82rem; line-height:1.5; }
+    .step-badge { min-width:24px; height:24px; border-radius:7px; background:var(--accent); color:var(--accent-ink); display:flex; align-items:center; justify-content:center; font-size:0.76rem; font-weight:900; }
+
+    table.mod-table { width:100%; border-collapse:collapse; font-size:0.81rem; border:1px solid var(--border); border-radius:11px; overflow:hidden; background:var(--surface-elev); }
+    table.mod-table th { background:var(--surface-soft); color:var(--accent); padding:8px 11px; text-align:right; font-weight:800; border-bottom:1px solid var(--border); }
+    table.mod-table td { padding:7px 11px; border-bottom:1px solid var(--border); color:var(--text-main); vertical-align:top; line-height:1.45; }
+
+    .code-box { background:var(--code-bg); border:1px solid var(--border); border-radius:11px; overflow:hidden; display:flex; flex-direction:column; min-height:0; }
+    .code-bar { display:flex; justify-content:space-between; align-items:center; padding:6px 11px; background:rgba(255,255,255,0.04); border-bottom:1px solid rgba(148,163,184,0.16); gap:8px; }
+    .code-bar span { font-family:'IBM Plex Mono',monospace; font-size:0.73rem; color:#93c5fd; font-weight:600; }
+    .code-box pre { padding:10px 12px; overflow:auto; flex:1; direction:ltr; text-align:left; font-family:'IBM Plex Mono',monospace; font-size:0.73rem; line-height:1.58; color:#e2e8f0; }
+    .cm { color:#67e8f9; font-style:italic; }
+    .kw { color:#c084fc; font-weight:600; }
+    .st { color:#86efac; }
+    .code-inline { font-family:'IBM Plex Mono',monospace; font-size:0.77rem; direction:ltr; display:inline-block; background:var(--surface-soft); border:1px solid var(--border); padding:1px 6px; border-radius:5px; color:var(--accent-2); }
+
+    .btn-action { background:var(--accent); color:var(--accent-ink); border:none; padding:6px 13px; border-radius:8px; font-family:'Cairo',sans-serif; font-size:0.79rem; font-weight:800; cursor:pointer; }
+    .btn-ghost { background:var(--surface-elev); color:var(--text-main); border:1px solid var(--border); padding:6px 11px; border-radius:8px; font-family:'Cairo',sans-serif; font-size:0.77rem; font-weight:700; cursor:pointer; }
+    .btn-danger { background:rgba(244,63,94,0.18); color:#fda4af; border:1px solid rgba(244,63,94,0.45); padding:6px 11px; border-radius:8px; font-family:'Cairo',sans-serif; font-size:0.77rem; font-weight:700; cursor:pointer; }
+    .btn-warn { background:rgba(245,158,11,0.18); color:#fcd34d; border:1px solid rgba(245,158,11,0.45); padding:6px 11px; border-radius:8px; font-family:'Cairo',sans-serif; font-size:0.77rem; font-weight:700; cursor:pointer; }
+
+    .modal-backdrop { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.72); z-index:200; align-items:center; justify-content:center; padding:18px; }
+    .modal-backdrop.open { display:flex; }
+    .modal-box { background:var(--surface); border:2px solid var(--accent); border-radius:16px; max-width:780px; width:100%; max-height:86vh; overflow-y:auto; padding:20px 24px; box-shadow:0 30px 80px rgba(0,0,0,0.6); display:flex; flex-direction:column; gap:12px; }
+    .modal-head { display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:10px; }
+    .modal-close { background:var(--surface-elev); color:var(--text-main); border:1px solid var(--border); padding:4px 12px; border-radius:8px; cursor:pointer; font-family:'Cairo',sans-serif; font-weight:800; }
+
+    .map-frame { width:100%; height:235px; border-radius:11px; border:1px solid var(--border); overflow:hidden; z-index:1; }
+
+    .bottom-dock { position:relative; z-index:20; height:var(--dock-h); background:var(--surface); border-top:1px solid var(--border); padding:0 20px; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+    .dock-group { display:flex; align-items:center; gap:8px; }
+    .dock-btn { background:var(--surface-elev); color:var(--text-main); border:1px solid var(--border); padding:6px 13px; border-radius:8px; font-family:'Cairo',sans-serif; font-size:0.81rem; font-weight:700; cursor:pointer; }
+    .dock-btn:disabled { opacity:0.35; cursor:not-allowed; }
+    .dock-counter { font-family:'IBM Plex Mono',monospace; font-size:0.85rem; font-weight:700; color:var(--accent); min-width:58px; text-align:center; }
+    .theme-switcher { display:flex; align-items:center; gap:7px; background:var(--surface-elev); border:1px solid var(--border); padding:4px 10px; border-radius:999px; }
+    .swatch { width:17px; height:17px; border-radius:50%; cursor:pointer; border:2px solid transparent; }
+    .swatch.active { border-color:var(--text-main); transform:scale(1.15); }
+    .color-custom { width:22px; height:22px; border:none; background:transparent; cursor:pointer; }
+
+    @media (max-width:900px) { .app-shell { grid-template-columns:1fr; } .side-rail { display:none; } .grid-2,.grid-3,.grid-4,.grid-code,.hero-stats { grid-template-columns:1fr; } }
+    @media print { .side-rail,.bottom-dock,.modal-backdrop { display:none !important; } .app-shell { display:block; height:auto; } .stage-wrap { display:block; padding:0; } .slide { display:flex !important; page-break-after:always; max-height:none; height:100vh; } }
+  </style>
+</head>
+<body data-theme="midnight">
+  <div class="app-shell">
+    <aside class="side-rail" id="side-rail"></aside>
+    <main class="stage-wrap">
+
+      <!-- 1: الغلاف (بدون اسم المحاضر) -->
+      <section class="slide hero-slide no-wm active" data-hour="البداية" data-label="الغلاف">
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+          <span class="hour-pill">المعهد العالي للدراسات الأمنية • الدبلوم العالي</span>
+          <span class="hour-pill">المحاضرة الثانية — النسخة المحدّثة v4 (يدوي بالكامل)</span>
+        </div>
+        <div style="margin:auto 0;">
+          <div style="display:inline-block;background:var(--accent-glow);border:1px solid var(--accent);color:var(--accent);padding:4px 13px;border-radius:999px;font-size:0.8rem;font-weight:800;margin-bottom:12px;">
+            خدمات الويب لنظم المعلومات الجغرافية — مسار يدوي مبسّط
+          </div>
+          <h1 class="hero-title">من البيانات المحلية إلى <span>خريطة حيّة على GitHub Pages</span></h1>
+          <p class="hero-sub">
+            مبنية على المحاور المتفق عليها: مدخل وربط بما سبق ← فكرة الاتصال والطلب و<span class="code-inline">fetch()</span> ← لماذا GitHub قبل Open API؟ ← التطبيق العملي على <strong>حي المعيزيلة</strong> ← فهم الأخطاء الشائعة (<span class="code-inline">200 / 402 / 403 / 404</span>) ← النشر اليدوي.
+          </p>
+          <div class="hero-stats">
+            <div class="stat-chip"><b>المحور 1</b><small>مدخل وربط بما سبق</small></div>
+            <div class="stat-chip"><b>المحور 2</b><small>الاتصال وfetch()</small></div>
+            <div class="stat-chip"><b>المحور 3</b><small>حي المعيزيلة عملياً</small></div>
+            <div class="stat-chip"><b>المحور 4</b><small>الأخطاء والنشر اليدوي</small></div>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:0.8rem;color:var(--text-muted);border-top:1px solid var(--border);padding-top:10px;">
+          <span>يمكنك تغيير الألوان والهوية اللونية من الشريط السفلي</span>
+          <span>استخدم الأسهم ← → للتنقل بين الشرائح</span>
+        </div>
+      </section>
+
+      <!-- 2: مدخل سريع وربط بما سبق -->
+      <section class="slide" data-hour="المحور 1: الربط" data-label="مدخل سريع وربط بما سبق">
+        <div class="s-head">
+          <div><span class="s-kicker">تمهيد سريع</span><h2>أين وصلنا؟ ولماذا نفصل البيانات عن صفحة الخريطة؟</h2></div>
+          <span class="hour-pill">الربط بما سبق</span>
+        </div>
+        <div class="s-body">
+          <div class="grid-2">
+            <div class="b-card accent-top">
+              <h3>ما بنيناه في المحاضرة السابقة (v6)</h3>
+              <ul>
+                <li>صفحة <span class="code-inline">index.html</span> تعرض خريطة أساس من <strong>Esri</strong> (بدون مفتاح API).</li>
+                <li>إضافة شريط عنوان ومقياس رسم وطبقة مراكز ودوائر تغطية.</li>
+                <li>وضع بيانات البلاغات مباشرة <em>داخل</em> وسم <span class="code-inline">&lt;script&gt;</span>.</li>
+              </ul>
+            </div>
+            <div class="b-card ok-top">
+              <h3>لماذا ننتقل الآن لفصل البيانات؟</h3>
+              <ul>
+                <li>تحديث أسماء المواقع أو إحداثياتها دون المساس بكود الخريطة.</li>
+                <li>قراءة ملف <span class="code-inline">.geojson</span> خارجي عبر دالة <span class="code-inline">fetch()</span>.</li>
+                <li>نشر الصفحة والبيانات معاً في رابط حي يعمل على الحاسب والجوال.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="strip-note">
+            <strong>الهدف من هذه المحاضرة:</strong> أن يفهم الدارس كيف تطلب صفحة الويب ملف بيانات جغرافية خارجي وتعرضه على الخريطة بهدوء وتدرّج ودون أدوات معقدة.
+          </div>
+        </div>
+      </section>
+
+      <!-- 3: فكرة الاتصال بالبيانات (الطلب والاستجابة وfetch) -->
+      <section class="slide" data-hour="المحور 2: الاتصال" data-label="فكرة الاتصال وfetch()">
+        <div class="s-head">
+          <div><span class="s-kicker">بدون تعقيد برمجي</span><h2>فكرة الاتصال بالبيانات: الطلب والاستجابة ودالة <span class="code-inline">fetch()</span></h2></div>
+          <span class="hour-pill">تشبيه المطعم 🍽️</span>
+        </div>
+        <div class="s-body">
+          <div class="grid-4">
+            <div class="b-card accent-top"><h3>1. الخادم (Server)</h3><p><strong>تشبيه:</strong> <em>المطبخ</em> الذي تُحفظ فيه الملفات والخرائط.</p></div>
+            <div class="b-card accent2-top"><h3>2. الواجهة (API)</h3><p><strong>تشبيه:</strong> <em>النادل</em> الذي ينقل طلبك من الطاولة إلى المطبخ ويعود بالرد.</p></div>
+            <div class="b-card warn-top"><h3>3. الطلب (Request)</h3><p><strong>تشبيه:</strong> <em>ورقة الطلب</em> (مثل: «أعطني نقاط حي المعيزيلة»).</p></div>
+            <div class="b-card ok-top"><h3>4. الدالة (fetch)</h3><p><strong>تشبيه:</strong> <em>الفعل نفسه</em> — لحظة جلب ملف البيانات دون إعادة تحميل الصفحة.</p></div>
+          </div>
+          <div class="grid-2">
+            <div class="b-card accent-top"><h3>ما هو GitHub؟</h3><p>يشبه <strong>دولاباً سحابياً على الإنترنت</strong>؛ ترفع إليه ملفات خريطتك عبر المتصفح، فيعطيك رابطاً جاهزاً يفتحه أي شخص من الحاسب أو الجوال.</p></div>
+            <div class="b-card accent2-top"><h3>ما هو مفتاح API Key؟</h3><p>يشبه <strong>بطاقة دخول</strong> لبعض الخدمات الخارجية حتى تعرف الخدمة «من أنت؟» وهل لك صلاحية استخدام بياناتها.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4: لماذا GitHub وليس Open API مباشرة؟ -->
+      <section class="slide" data-hour="المحور 2: الاتصال" data-label="لماذا GitHub لا Open API؟">
+        <div class="s-head">
+          <div><span class="s-kicker">مقارنة عملية واضحة</span><h2>لماذا نستخدم GitHub في التدريب قبل الذهاب إلى Open API؟</h2></div>
+          <span class="hour-pill">الخصوصية والاستقرار</span>
+        </div>
+        <div class="s-body">
+          <div class="grid-2">
+            <div class="b-card ok-top">
+              <h3>1. الرفع اليدوي على GitHub Pages</h3>
+              <div class="code-box"><div class="code-bar"><span>ملفك الخاص تحت تحكمك</span></div><pre><span class="kw">fetch</span>(<span class="st">'data/almuayzilah_sample.geojson'</span>)
+  .then(r =&gt; r.json())
+  .then(data =&gt; L.geoJSON(data).addTo(map));</pre></div>
+              <ul>
+                <li>مجاني ولا يحتاج بطاقة بنكية أو مفتاح API.</li>
+                <li>يمكن مشاركة المستودع مؤقتاً وحذفه بعد المحاضرة للخصوصية.</li>
+                <li>لا يتعطل بسبب حدود الاستخدام (Rate Limit).</li>
+              </ul>
+            </div>
+            <div class="b-card warn-top">
+              <h3>2. الاتصال بـ Open API خارجي مباشرة</h3>
+              <div class="code-box"><div class="code-bar"><span>خدمة خارجية قد تتوقف أو تطلب مفتاحاً</span></div><pre><span class="kw">fetch</span>(<span class="st">'https://api.example.com/map?key=MY_KEY'</span>)
+  .then(r =&gt; r.json())
+  .then(data =&gt; L.geoJSON(data).addTo(map));</pre></div>
+              <ul>
+                <li>كثير من الخدمات تطلب تسجيلاً ومفتاحاً وبعضها مدفوع (<span class="code-inline">402</span>).</li>
+                <li>قد يُحظر العنوان إذا دخل الدارسون معاً في نفس اللحظة.</li>
+                <li>ننتقل إليه لاحقاً بعد إتقان <span class="code-inline">fetch()</span> بثبات.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5: التطبيق العملي على مثال حي المعيزيلة -->
+      <section class="slide" data-hour="المحور 3: التطبيق العملي" data-label="مثال حي المعيزيلة (GeoJSON)">
+        <div class="s-head">
+          <div><span class="s-kicker">فصل البيانات عن الصفحة</span><h2>ملف <span class="code-inline">almuayzilah_sample.geojson</span> لمثال حي المعيزيلة</h2></div>
+          <span class="hour-pill">قابل للتعديل</span>
+        </div>
+        <div class="s-body">
+          <div class="grid-code">
+            <div class="code-box">
+              <div class="code-bar">
+                <span>data/almuayzilah_sample.geojson</span>
+                <button class="btn-action" style="padding:3px 10px;font-size:0.72rem;" onclick="openModal()">🔎 أين أضع fetch() وRequest؟</button>
+              </div>
+              <pre>{
+  <span class="st">"type"</span>: <span class="st">"FeatureCollection"</span>,
+  <span class="st">"features"</span>: [
+    {
+      <span class="st">"type"</span>: <span class="st">"Feature"</span>,
+      <span class="st">"properties"</span>: { <span class="st">"name"</span>: <span class="st">"حي المعيزيلة — المركز"</span>, <span class="st">"priority"</span>: <span class="st">"مستقر"</span> },
+      <span class="st">"geometry"</span>: { <span class="st">"type"</span>: <span class="st">"Point"</span>, <span class="st">"coordinates"</span>: [46.8120, 24.7565] }
+    },
+    {
+      <span class="st">"type"</span>: <span class="st">"Feature"</span>,
+      <span class="st">"properties"</span>: { <span class="st">"name"</span>: <span class="st">"نقطة متابعة 1 — المعيزيلة"</span>, <span class="st">"priority"</span>: <span class="st">"متوسط"</span> },
+      <span class="st">"geometry"</span>: { <span class="st">"type"</span>: <span class="st">"Point"</span>, <span class="st">"coordinates"</span>: [46.8185, 24.7602] }
+    }
+  ]
+}</pre>
+            </div>
+            <div class="b-card accent-top">
+              <h3>شكل مجلد المشروع على جهازك</h3>
+              <div class="code-box" style="margin-top:4px;"><pre>my_map_v7/
+├── index.html
+└── data/
+    └── almuayzilah_sample.geojson</pre></div>
+              <p><strong>تمرين للدارس:</strong> افتح خرائط قوقل، اختر 3 مواقع من حيّك، واعكس ترتيب الإحداثيات داخل الملف ليصبح <strong>[خط الطول Lon, خط العرض Lat]</strong>.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6: كود fetch() داخل index.html -->
+      <section class="slide" data-hour="المحور 3: التطبيق العملي" data-label="ربط fetch() بـ index.html">
+        <div class="s-head">
+          <div><span class="s-kicker">موضع الكود في الصفحة</span><h2>استدعاء ملف حي المعيزيلة داخل <span class="code-inline">index.html</span> عبر <span class="code-inline">fetch()</span></h2></div>
+          <span class="hour-pill">النسخة v7</span>
+        </div>
+        <div class="s-body">
+          <div class="code-box">
+            <div class="code-bar"><span>داخل وسم &lt;script&gt; في index.html</span></div>
+            <pre><span class="kw">var</span> map = L.map(<span class="st">'map'</span>).setView([24.7565, 46.8120], 14);
+L.tileLayer(<span class="st">'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}'</span>).addTo(map);
+
+<span class="kw">fetch</span>(<span class="st">'data/almuayzilah_sample.geojson'</span>)
+  .then(res =&gt; {
+    <span class="kw">if</span> (!res.ok) <span class="kw">throw new Error</span>(<span class="st">'خطأ: '</span> + res.status);
+    <span class="kw">return</span> res.json();
+  })
+  .then(data =&gt; {
+    L.geoJSON(data, {
+      onEachFeature: (f, layer) =&gt;
+        layer.bindPopup(<span class="st">'&lt;b&gt;'</span> + f.properties.name + <span class="st">'&lt;/b&gt;&lt;br&gt;'</span> + f.properties.priority)
+    }).addTo(map);
+  })
+  .catch(err =&gt; console.error(err));</pre>
+          </div>
+          <div class="strip-note"><strong>ملاحظة:</strong> عند تشغيل هذا الملف محلياً بالنقر المزدوج (<span class="code-inline">file:///</span>) قد يمنعه المتصفح بسبب سياسة CORS؛ أما بعد رفعه يدوياً على <strong>GitHub Pages</strong> فيعمل فوراً.</div>
+        </div>
+      </section>
+
+      <!-- 7: النشر اليدوي على GitHub Pages -->
+      <section class="slide" data-hour="المحور 4: الأخطاء والنشر" data-label="خطوات الرفع اليدوي على GitHub">
+        <div class="s-head">
+          <div><span class="s-kicker">بدون سطر الأوامر</span><h2>خطوات الرفع اليدوي وتفعيل الرابط الحي على GitHub Pages</h2></div>
+          <span class="hour-pill">الدليل اليدوي</span>
+        </div>
+        <div class="s-body">
+          <div class="grid-2">
+            <div style="display:flex;flex-direction:column;gap:7px;">
+              <div class="step-line"><span class="step-badge">1</span><div>أنشئ حساباً مجانياً في <span class="code-inline">github.com</span> وأكّد بريدك الإلكتروني.</div></div>
+              <div class="step-line"><span class="step-badge">2</span><div>اضغط <strong>New repository</strong>، واختر اسماً بالإنجليزية بدون مسافات، ثم اختر <strong>Public</strong>.</div></div>
+              <div class="step-line"><span class="step-badge">3</span><div>اضغط <strong>uploading an existing file</strong> ← اسحب ملف <span class="code-inline">index.html</span> ومجلد <span class="code-inline">data</span> ← اضغط <strong>Commit changes</strong>.</div></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:7px;">
+              <div class="step-line"><span class="step-badge">4</span><div>افتح <strong>Settings ← Pages</strong>، واختر الفرع <strong>main</strong> ثم اضغط <strong>Save</strong>.</div></div>
+              <div class="step-line"><span class="step-badge">5</span><div>انتظر دقيقة واحدة وحدّث الصفحة ليظهر رابطك الحي واختبره على الجوال.</div></div>
+              <div class="step-line"><span class="step-badge">6</span><div><strong>للخصوصية بعد الحصة:</strong> افتح <strong>Settings ← Danger Zone ← Delete this repository</strong>.</div></div>
+            </div>
+          </div>
+          <div class="strip-warn">
+            <strong>الملف التطبيقي المنفصل:</strong> يمكن توزيع ملف <strong><span class="code-inline">github_manual_guide.html</span></strong> على الدارسين كمرجع مستقل للطباعة أو العرض.
+          </div>
+        </div>
+      </section>
+
+      <!-- 8: مختبر أكواد الحالة 200 / 402 / 403 / 404 -->
+      <section class="slide" data-hour="المحور 4: الأخطاء والنشر" data-label="الأخطاء الشائعة (200 / 403 / 404)">
+        <div class="s-head">
+          <div><span class="s-kicker">كيف نفهمها ونتصرف بهدوء؟</span><h2>مختبر أكواد رد الخادم (200 • 402 • 403 • 404) مع خريطة المعيزيلة</h2></div>
+          <span class="hour-pill">Status Tester</span>
+        </div>
+        <div class="s-body">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button class="btn-action" onclick="testCode(200)">✅ 200 (نجاح)</button>
+            <button class="btn-warn" onclick="testCode(402)">💳 402 (مدفوع)</button>
+            <button class="btn-danger" onclick="testCode(403)">⛔ 403 (ممنوع)</button>
+            <button class="btn-ghost" onclick="testCode(404)">🔍 404 (غير موجود)</button>
+          </div>
+          <div class="grid-2">
+            <div id="status-map" class="map-frame"></div>
+            <div class="code-box" style="height:235px;">
+              <div class="code-bar"><span>نتيجة الفحص (F12 → Console)</span></div>
+              <pre id="status-console" style="color:#94a3b8;">&gt; اضغط أي كود من الأزرار أعلاه لمشاهدة معناه وتأثيره.</pre>
+            </div>
+          </div>
+          <div class="strip-note"><strong>ملخص سريع:</strong> كود <strong>200</strong> يعني نجاح الطلب؛ كود <strong>402</strong> يعني أن الخدمة تتطلب اشتراكاً؛ كود <strong>403</strong> يعني حظر أو مفتاح غير صالح؛ وكود <strong>404</strong> يعني أن مسار الملف غير صحيح.</div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- الخلية المنبثقة (Modal) -->
+  <div class="modal-backdrop" id="info-modal" onclick="if(event.target===this) closeModal()">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 style="color:var(--accent);font-size:1.1rem;">🔎 أين نضيف fetch() وRequest؟</h3>
+        <button class="modal-close" onclick="closeModal()">إغلاق ✕</button>
+      </div>
+      <div class="step-line"><span class="step-badge">1</span><div><strong>ملف GeoJSON للبيانات فقط:</strong> لا نكتب بداخله <span class="code-inline">fetch()</span> ولا أي أوامر برمجية.</div></div>
+      <div class="step-line"><span class="step-badge">2</span><div><strong>أين نضع <span class="code-inline">fetch()</span>؟</strong> داخل ملف <span class="code-inline">index.html</span> داخل وسم <span class="code-inline">&lt;script&gt;</span> بعد سطر إنشاء الخريطة.</div></div>
+      <div class="step-line"><span class="step-badge">3</span><div><strong>أين نرى <span class="code-inline">Request</span>؟</strong> عند فتح الصفحة والضغط على <strong><span class="code-inline">F12</span> ← تبويب <span class="code-inline">Network</span></strong> سترى الطلب وكود حالته (مثل <strong>200</strong> أو <strong>404</strong>).</div></div>
+    </div>
+  </div>
+
+  <footer class="bottom-dock">
+    <div class="dock-group">
+      <button class="dock-btn" id="prev-btn" onclick="go(cur - 1)">→ السابق</button>
+      <span class="dock-counter" id="counter">1 / 8</span>
+      <button class="dock-btn" id="next-btn" onclick="go(cur + 1)">التالي ←</button>
+    </div>
+    <div class="theme-switcher" title="تغيير الهوية اللونية">
+      <small>الألوان:</small>
+      <button class="swatch active" data-t="midnight" style="background:linear-gradient(135deg,#0f172a,#00d4aa);" onclick="setTheme('midnight',this)"></button>
+      <button class="swatch" data-t="royal" style="background:linear-gradient(135deg,#112240,#d4af37);" onclick="setTheme('royal',this)"></button>
+      <button class="swatch" data-t="daylight" style="background:linear-gradient(135deg,#fff,#0d9488);" onclick="setTheme('daylight',this)"></button>
+      <button class="swatch" data-t="coral" style="background:linear-gradient(135deg,#182b33,#fb7185);" onclick="setTheme('coral',this)"></button>
+      <input type="color" class="color-custom" value="#00d4aa" onchange="applyCustom(this.value)" />
+    </div>
+    <div class="dock-group">
+      <button class="dock-btn" onclick="toggleFS()">ملء الشاشة</button>
+      <button class="dock-btn" onclick="window.print()">PDF / طباعة</button>
+    </div>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const rail = document.getElementById('side-rail');
+    const counter = document.getElementById('counter');
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+    let cur = 0;
+
+    function buildRail() {
+      let last = '';
+      const brand = document.createElement('div');
+      brand.className = 'rail-brand';
+      brand.innerHTML = '<span class="tag">المحاضرة 2 • v4</span><h3>المحاور المتفق عليها</h3>';
+      rail.appendChild(brand);
+      slides.forEach((s, i) => {
+        const h = s.getAttribute('data-hour') || '';
+        const lbl = s.getAttribute('data-label') || ('شريحة ' + (i+1));
+        if (h && h !== last) {
+          const gt = document.createElement('div'); gt.className = 'rail-group-title'; gt.textContent = h; rail.appendChild(gt); last = h;
+        }
+        const b = document.createElement('button');
+        b.className = 'rail-item' + (i === 0 ? ' active' : '');
+        b.innerHTML = '<span class="rail-num">' + (i+1) + '</span><span>' + lbl + '</span>';
+        b.onclick = () => go(i);
+        rail.appendChild(b);
+      });
+    }
+    function go(idx) {
+      if (idx < 0 || idx >= slides.length) return;
+      cur = idx;
+      slides.forEach((s, i) => s.classList.toggle('active', i === cur));
+      Array.from(rail.querySelectorAll('.rail-item')).forEach((el, i) => el.classList.toggle('active', i === cur));
+      counter.textContent = (cur+1) + ' / ' + slides.length;
+      prevBtn.disabled = cur === 0;
+      nextBtn.disabled = cur === slides.length - 1;
+      if (cur === 7) initStatusMap();
+    }
+    function setTheme(name, btn) {
+      document.body.setAttribute('data-theme', name);
+      document.body.style.removeProperty('--accent');
+      document.body.style.removeProperty('--accent-glow');
+      document.querySelectorAll('.swatch').forEach(sw => sw.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+    }
+    function applyCustom(hex) {
+      document.body.style.setProperty('--accent', hex);
+      document.body.style.setProperty('--accent-glow', hex + '38');
+      document.querySelectorAll('.swatch').forEach(sw => sw.classList.remove('active'));
+    }
+    function openModal() { document.getElementById('info-modal').classList.add('open'); }
+    function closeModal() { document.getElementById('info-modal').classList.remove('open'); }
+
+    let stMap = null, stLayer = null;
+    function initStatusMap() {
+      if (stMap) { setTimeout(() => stMap.invalidateSize(), 120); return; }
+      if (typeof L === 'undefined') return;
+      stMap = L.map('status-map').setView([24.7565, 46.8120], 13);
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { attribution:'© Esri' }).addTo(stMap);
+      setTimeout(() => stMap.invalidateSize(), 150);
+    }
+    function testCode(code) {
+      initStatusMap();
+      const con = document.getElementById('status-console');
+      if (stLayer && stMap.hasLayer(stLayer)) stMap.removeLayer(stLayer);
+      if (code === 200) {
+        const d = {
+          type:'FeatureCollection',
+          features:[
+            { type:'Feature', properties:{ name:'حي المعيزيلة — المركز', priority:'مستقر' }, geometry:{ type:'Point', coordinates:[46.8120,24.7565] } },
+            { type:'Feature', properties:{ name:'نقطة متابعة 1 — المعيزيلة', priority:'متوسط' }, geometry:{ type:'Point', coordinates:[46.8185,24.7602] } }
+          ]
+        };
+        stLayer = L.geoJSON(d, {
+          pointToLayer:(f,ll)=>L.circleMarker(ll,{ radius:9, fillColor:f.properties.priority==='متوسط'?'#f59e0b':'#10b981', color:'#fff', weight:2, fillOpacity:0.9 }),
+          onEachFeature:(f,ly)=>ly.bindPopup('<b>'+f.properties.name+'</b>')
+        }).addTo(stMap);
+        con.style.color = '#86efac';
+        con.textContent = "> HTTP 200 OK\n> وصل ملف almuayzilah_sample.geojson بنجاح ✓";
+      } else if (code === 402) {
+        con.style.color = '#fcd34d';
+        con.textContent = "> HTTP 402 Payment Required\n! الخدمة تطلب اشتراكاً مدفوعاً — استخدم GitHub Pages.";
+      } else if (code === 403) {
+        con.style.color = '#fda4af';
+        con.textContent = "> HTTP 403 Forbidden\n× ممنوع الوصول (مفتاح خاطئ أو حظر سياسة استخدام).";
+      } else {
+        con.style.color = '#fda4af';
+        con.textContent = "> HTTP 404 Not Found\n× الملف غير موجود في data/almuayzilah_sample.geojson.";
+      }
+    }
+    function toggleFS() { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT') return;
+      if (e.key === 'ArrowLeft' || e.key === 'PageDown') go(cur+1);
+      if (e.key === 'ArrowRight' || e.key === 'PageUp') go(cur-1);
+      if (e.key === 'Escape') closeModal();
+    });
+    buildRail(); go(0);
+  </script>
+</body>
+</html>
